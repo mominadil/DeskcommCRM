@@ -63,6 +63,7 @@ export const FUSOS_OFERECIDOS: { codigo: string; rotulo: string }[] = [
   { codigo: "Europe/Rome", rotulo: "Roma (Itália)" },
   { codigo: "America/New_York", rotulo: "Nova York (EUA)" },
   { codigo: "America/Los_Angeles", rotulo: "Los Angeles (EUA)" },
+  { codigo: "Asia/Kolkata", rotulo: "Mumbai (Índia)" },
   { codigo: "UTC", rotulo: "UTC" },
 ];
 
@@ -99,6 +100,7 @@ export const FUSOS_DO_ONBOARDING: { id: string; cidade: string }[] = [
   { id: "Europe/Rome", cidade: "Roma" },
   { id: "America/New_York", cidade: "Nova York" },
   { id: "America/Los_Angeles", cidade: "Los Angeles" },
+  { id: "Asia/Kolkata", cidade: "Mumbai e Índia" },
   { id: "UTC", cidade: "Outro (horário universal)" },
 ];
 

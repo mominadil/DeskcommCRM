@@ -76,6 +76,7 @@ const PAIS_DO_FUSO: Record<string, string> = {
   "Europe/Rome": "IT",
   "America/New_York": "US",
   "America/Los_Angeles": "US",
+  "Asia/Kolkata": "IN",
 };
 
 /** O fuso de quem só disse o país (pela região do `Accept-Language`). Um por país. */
@@ -93,6 +94,7 @@ const FUSO_DO_PAIS: Record<string, string> = {
   PT: "Europe/Lisbon",
   ES: "Europe/Madrid",
   IT: "Europe/Rome",
+  IN: "Asia/Kolkata",
 };
 
 /**

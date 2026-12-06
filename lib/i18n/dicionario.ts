@@ -8615,9 +8615,11 @@ export const DICIONARIO: Traducoes = {
   "Rio Branco (Brasil)": { es: "Rio Branco (Brasil)" },
   "Madri (Espanha)": { es: "Madrid (España)" },
   "Roma (Itália)": { es: "Roma (Italia)" },
+  "Mumbai (Índia)": { es: "Bombay (India)" },
   "Nova York (EUA)": { es: "Nueva York (EE. UU.)" },
   "Los Angeles (EUA)": { es: "Los Ángeles (EE. UU.)" },
   "Roma": { es: "Roma" },
+  "Mumbai e Índia": { es: "Bombay y India" },
   UTC: { es: "UTC" },
   // ─── Idiomas de definição de template (canal parceiro) ───
   Espanhol: { es: "Español" },
