@@ -8,7 +8,9 @@ import { faturaDaOrganizacao, pagamentosDaFatura, somaDosPagamentos } from "@/li
 import { EditorDaFatura } from "./_editor";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Invoice" };
+export async function generateMetadata(): Promise<Metadata> {
+  return (await acessoDasInvoices()).ok ? { title: "Invoice" } : {};
+}
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const acesso = await acessoDasInvoices();

@@ -9,7 +9,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ListaDeFaturas, type FaturaNaLista } from "./_lista";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Invoices" };
+/** The tab title only says "Invoices" to someone allowed in: everyone else gets a plain 404. */
+export async function generateMetadata(): Promise<Metadata> {
+  return (await acessoDasInvoices()).ok ? { title: "Invoices" } : {};
+}
 
 export default async function InvoicesPage() {
   const acesso = await acessoDasInvoices();
