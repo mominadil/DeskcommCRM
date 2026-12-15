@@ -12,12 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  FORMATOS,
   ROTULO_DA_SITUACAO,
+  ROTULO_DO_FORMATO,
   formatarData,
   formatarRupias,
   rupiasParaPaise,
   totalDaFatura,
   valorDaLinha,
+  type FormatoDaFatura,
   type SituacaoDaFatura,
 } from "@/lib/invoices/regras";
 import type { Fatura, Pagamento } from "@/lib/invoices/servidor";
@@ -52,6 +55,8 @@ export function EditorDaFatura(props: { fatura: Fatura; pagamentos: Pagamento[];
   const [cliente, setCliente] = useState(f.cliente_nome);
   const [attn, setAttn] = useState(f.cliente_attn ?? "");
   const [endereco, setEndereco] = useState(f.cliente_endereco ?? "");
+  const [gstin, setGstin] = useState(f.cliente_gstin ?? "");
+  const [formato, setFormato] = useState<FormatoDaFatura>(f.formato);
   const [emissao, setEmissao] = useState(f.data_emissao);
   const [vencimento, setVencimento] = useState(f.vencimento ?? "");
   const [notas, setNotas] = useState(f.notas ?? "");
@@ -85,6 +90,8 @@ export function EditorDaFatura(props: { fatura: Fatura; pagamentos: Pagamento[];
       cliente_nome: cliente.trim(),
       cliente_attn: attn.trim() || null,
       cliente_endereco: endereco.trim() || null,
+      cliente_gstin: gstin.trim() || null,
+      formato,
       data_emissao: emissao,
       vencimento: vencimento || null,
       notas: notas.trim() || null,
@@ -199,6 +206,17 @@ export function EditorDaFatura(props: { fatura: Fatura; pagamentos: Pagamento[];
             <Label htmlFor="endereco">Address</Label>
             <Textarea id="endereco" rows={4} value={endereco} onChange={(e) => setEndereco(e.target.value)} maxLength={1000} disabled={anulada} />
           </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="gstin">Client GSTIN (optional)</Label>
+            <Input
+              id="gstin"
+              value={gstin}
+              onChange={(e) => setGstin(e.target.value.toUpperCase())}
+              maxLength={15}
+              placeholder="24ABCDE1234F1Z5"
+              disabled={anulada}
+            />
+          </div>
         </Card>
         <Card className="flex flex-col gap-3 p-4">
           <h2 className="font-medium">Details</h2>
@@ -211,6 +229,23 @@ export function EditorDaFatura(props: { fatura: Fatura; pagamentos: Pagamento[];
               <Label htmlFor="vencimento">Due date (optional)</Label>
               <Input id="vencimento" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} disabled={anulada} />
             </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="formato">PDF format</Label>
+            <select
+              id="formato"
+              className="h-9 rounded-md border bg-background px-3 text-sm"
+              value={formato}
+              onChange={(e) => setFormato(e.target.value as FormatoDaFatura)}
+              disabled={anulada}
+            >
+              {FORMATOS.map((x) => (
+                <option key={x} value={x}>
+                  {ROTULO_DO_FORMATO[x]}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-muted-foreground">Save, then download the PDF to see it.</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="notas">Notes</Label>

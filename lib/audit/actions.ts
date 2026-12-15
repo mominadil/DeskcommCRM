@@ -1616,6 +1616,8 @@ export const AUDIT_ACTIONS = [
   // Invoices (Sales CRM fork, migration 8002). Metadata carries ids, numbers and
   // field names, never the bill-to address or the bank details.
   "invoice_settings.saved",
+  "invoice_settings.logo_saved",
+  "invoice_settings.logo_removed",
   "invoice.created",
   "invoice.updated",
   "invoice.issued",

@@ -40,15 +40,39 @@ export function totalDaFatura(itens: readonly Pick<ItemDaFatura, "quantidade" | 
   return itens.reduce((soma, item) => soma + valorDaLinha(item), 0);
 }
 
-/** "AM-" + 2026 + 1 → "AM-2026-001". Three digits at least, never cut above 999. */
-export function numeroDaFatura(prefixo: string, ano: number, numero: number): string {
-  return `${prefixo}${ano}-${String(numero).padStart(3, "0")}`;
+/**
+ * "AM" + 9 → "AM009". One continuous series per organization, as the owner already
+ * numbered his invoices by hand (AM001 to AM008): it does not restart each year.
+ * Three digits at least, never cut above 999.
+ */
+export function numeroDaFatura(prefixo: string, numero: number): string {
+  return `${prefixo}${String(numero).padStart(3, "0")}`;
 }
 
-/** The year of the number comes from the issue date the invoice shows, not from the server clock. */
+/**
+ * The counter key of the continuous series. `fn_invoices_aloca_numero` keys its
+ * counter by (organization, year); one constant key makes it a single series.
+ * shortcut: reuses the yearly counter function with year 0; a per-year series
+ * would pass the issue year instead.
+ */
+export const SERIE_CONTINUA = 0;
+
+/** The year of the invoice's own date, kept on the row for sorting and reports. */
 export function anoDaData(dataIso: string): number {
   return Number(dataIso.slice(0, 4));
 }
+
+export const FORMATOS = ["classic", "detailed"] as const;
+export type FormatoDaFatura = (typeof FORMATOS)[number];
+export const ROTULO_DO_FORMATO: Record<FormatoDaFatura, string> = {
+  classic: "Classic (logo, From and PAN, total bar)",
+  detailed: "Detailed (line-item table, navy and gold)",
+};
+
+/** Indian PAN, e.g. ABCDE1234F. Uppercased before the check. */
+export const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+/** Indian GSTIN, e.g. 24ABCDE1234F1Z5. Only the CLIENT's: there is no seller GST here. */
+export const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
 const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 });
 
@@ -113,6 +137,8 @@ export function hojeNaIndia(agora: Date = new Date()): string {
 /** The seller and payment details frozen onto an invoice when it is issued. */
 export type VendedorDaFatura = {
   nome: string | null;
+  /** Absent on invoices issued before the PAN field existed. */
+  pan?: string | null;
   endereco: string | null;
   email: string | null;
   telefone: string | null;

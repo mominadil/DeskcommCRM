@@ -7,7 +7,13 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { itensSchema, type ItemDaFatura, type StatusDaFatura, type VendedorDaFatura } from "./regras";
+import {
+  itensSchema,
+  type FormatoDaFatura,
+  type ItemDaFatura,
+  type StatusDaFatura,
+  type VendedorDaFatura,
+} from "./regras";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,6 +29,8 @@ export type Fatura = {
   cliente_nome: string;
   cliente_endereco: string | null;
   cliente_attn: string | null;
+  cliente_gstin: string | null;
+  formato: FormatoDaFatura;
   itens: ItemDaFatura[];
   notas: string | null;
   vendedor: VendedorDaFatura | null;
@@ -42,28 +50,35 @@ export type Pagamento = {
 
 export type ConfiguracaoDasFaturas = {
   prefixo: string;
+  formato_padrao: FormatoDaFatura;
   vendedor_nome: string | null;
+  vendedor_pan: string | null;
   vendedor_endereco: string | null;
   vendedor_email: string | null;
   vendedor_telefone: string | null;
   dados_bancarios: string | null;
   upi: string | null;
   notas_padrao: string | null;
+  /** Whether a logo is uploaded. The image itself never goes to the browser with the settings. */
+  tem_logo: boolean;
 };
 
 export const CONFIGURACAO_PADRAO: ConfiguracaoDasFaturas = {
   prefixo: "INV-",
+  formato_padrao: "classic",
   vendedor_nome: null,
+  vendedor_pan: null,
   vendedor_endereco: null,
   vendedor_email: null,
   vendedor_telefone: null,
   dados_bancarios: null,
   upi: null,
   notas_padrao: null,
+  tem_logo: false,
 };
 
 const COLUNAS =
-  "id, organization_id, status, numero, ano, numero_texto, data_emissao, vencimento, cliente_nome, cliente_endereco, cliente_attn, itens, notas, vendedor, total_paise, emitida_em, anulada_em, updated_at";
+  "id, organization_id, status, numero, ano, numero_texto, data_emissao, vencimento, cliente_nome, cliente_endereco, cliente_attn, cliente_gstin, formato, itens, notas, vendedor, total_paise, emitida_em, anulada_em, updated_at";
 
 export function ehUuid(valor: string | null | undefined): valor is string {
   return !!valor && UUID.test(valor);
@@ -108,15 +123,36 @@ export function somaDosPagamentos(pagamentos: readonly Pick<Pagamento, "valor_pa
 export async function configuracaoDasFaturas(orgId: string): Promise<ConfiguracaoDasFaturas> {
   const { data } = await createAdminClient()
     .from("invoice_settings")
-    .select("prefixo, vendedor_nome, vendedor_endereco, vendedor_email, vendedor_telefone, dados_bancarios, upi, notas_padrao")
+    .select(
+      "prefixo, formato_padrao, vendedor_nome, vendedor_pan, vendedor_endereco, vendedor_email, vendedor_telefone, dados_bancarios, upi, notas_padrao, logo_tipo",
+    )
     .eq("organization_id", orgId)
     .maybeSingle();
-  return (data as ConfiguracaoDasFaturas | null) ?? CONFIGURACAO_PADRAO;
+  if (!data) return CONFIGURACAO_PADRAO;
+  const { logo_tipo, ...resto } = data as Omit<ConfiguracaoDasFaturas, "tem_logo"> & { logo_tipo: string | null };
+  return { ...resto, tem_logo: !!logo_tipo };
+}
+
+/**
+ * The invoice logo as bytes, for the PDF only.
+ * shortcut: the current logo prints on every invoice, issued ones included; freeze
+ * it per invoice if the logo ever changes while old invoices must keep the old one.
+ */
+export async function logoDasFaturas(orgId: string): Promise<{ dados: Buffer; tipo: "image/png" | "image/jpeg" } | null> {
+  const { data } = await createAdminClient()
+    .from("invoice_settings")
+    .select("logo, logo_tipo")
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  const linha = data as { logo: string | null; logo_tipo: "image/png" | "image/jpeg" | null } | null;
+  if (!linha?.logo || !linha.logo_tipo) return null;
+  return { dados: Buffer.from(linha.logo, "base64"), tipo: linha.logo_tipo };
 }
 
 export function vendedorDaConfiguracao(c: ConfiguracaoDasFaturas): VendedorDaFatura {
   return {
     nome: c.vendedor_nome,
+    pan: c.vendedor_pan,
     endereco: c.vendedor_endereco,
     email: c.vendedor_email,
     telefone: c.vendedor_telefone,

@@ -4,10 +4,12 @@ import {
   anoDaData,
   formatarData,
   formatarRupias,
+  GSTIN,
   hojeNaIndia,
   numeroDaFatura,
   orgNaLista,
   orgsDaLista,
+  PAN,
   rupiasParaPaise,
   situacaoDaFatura,
   totalDaFatura,
@@ -61,10 +63,17 @@ describe("money", () => {
 });
 
 describe("numbering", () => {
-  it("pads to three digits and never cuts a bigger number", () => {
-    expect(numeroDaFatura("AM-", 2026, 1)).toBe("AM-2026-001");
-    expect(numeroDaFatura("AM-", 2026, 1234)).toBe("AM-2026-1234");
-    expect(numeroDaFatura("", 2027, 12)).toBe("2027-012");
+  it("continues one series: prefix and three digits, never cut above 999", () => {
+    expect(numeroDaFatura("AM", 9)).toBe("AM009");
+    expect(numeroDaFatura("AM", 1234)).toBe("AM1234");
+    expect(numeroDaFatura("INV-", 12)).toBe("INV-012");
+  });
+
+  it("reads PAN and the client's GSTIN in their official shapes", () => {
+    expect(PAN.test("ABCDE1234F")).toBe(true);
+    expect(PAN.test("ABCDE1234")).toBe(false);
+    expect(GSTIN.test("24ABCDE1234F1Z5")).toBe(true);
+    expect(GSTIN.test("24ABCDE1234F1X5")).toBe(false);
   });
 
   it("takes the year from the invoice's own date", () => {

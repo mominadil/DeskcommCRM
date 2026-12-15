@@ -12,7 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { ROTULO_DA_SITUACAO, formatarData, formatarRupias, type SituacaoDaFatura } from "@/lib/invoices/regras";
+import {
+  FORMATOS,
+  ROTULO_DA_SITUACAO,
+  ROTULO_DO_FORMATO,
+  formatarData,
+  formatarRupias,
+  type FormatoDaFatura,
+  type SituacaoDaFatura,
+} from "@/lib/invoices/regras";
 import type { ConfiguracaoDasFaturas } from "@/lib/invoices/servidor";
 
 import { VARIANTE_DA_SITUACAO, chamar } from "./_api";
@@ -150,17 +158,41 @@ function FormularioDeConfiguracao({ inicial }: { inicial: ConfiguracaoDasFaturas
   const router = useRouter();
   const [c, setC] = useState(inicial);
   const [ocupado, setOcupado] = useState(false);
-  const campo = (k: keyof ConfiguracaoDasFaturas) => ({
+  const [enviandoLogo, setEnviandoLogo] = useState(false);
+  const campo = (k: Exclude<keyof ConfiguracaoDasFaturas, "tem_logo" | "formato_padrao">) => ({
     value: c[k] ?? "",
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setC({ ...c, [k]: e.target.value }),
   });
 
   async function salvar() {
     setOcupado(true);
-    const r = await chamar("PUT", "/api/v1/invoices/configuracao", c);
+    const { tem_logo: _semLogo, ...corpo } = c;
+    void _semLogo;
+    const r = await chamar("PUT", "/api/v1/invoices/configuracao", corpo);
     setOcupado(false);
     if (!r.ok) return void toast.error(r.mensagem);
     toast.success("Invoice settings saved.");
+    router.refresh();
+  }
+
+  async function enviarLogo(arquivo: File) {
+    setEnviandoLogo(true);
+    const form = new FormData();
+    form.set("file", arquivo);
+    const r = await fetch("/api/v1/invoices/configuracao/logo", { method: "POST", body: form }).catch(() => null);
+    setEnviandoLogo(false);
+    if (!r?.ok) {
+      const json = (await r?.json().catch(() => null)) as { error?: { message?: string } } | null;
+      return void toast.error(json?.error?.message ?? "Could not upload the logo.");
+    }
+    toast.success("Logo uploaded.");
+    router.refresh();
+  }
+
+  async function removerLogo() {
+    const r = await chamar("DELETE", "/api/v1/invoices/configuracao/logo");
+    if (!r.ok) return void toast.error(r.mensagem);
+    toast.success("Logo removed.");
     router.refresh();
   }
 
@@ -176,12 +208,54 @@ function FormularioDeConfiguracao({ inicial }: { inicial: ConfiguracaoDasFaturas
         <Label htmlFor="inv-prefixo">Number prefix</Label>
         <Input id="inv-prefixo" {...campo("prefixo")} maxLength={12} />
         <span className="text-xs text-muted-foreground">
-          {`${c.prefixo || ""}${new Date().getFullYear()}-001 is how the first number of the year will look.`}
+          {`Numbers continue one series, like ${c.prefixo || ""}009, ${c.prefixo || ""}010. They don't restart each year.`}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="inv-formato">Default PDF format</Label>
+        <select
+          id="inv-formato"
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+          value={c.formato_padrao}
+          onChange={(e) => setC({ ...c, formato_padrao: e.target.value as FormatoDaFatura })}
+        >
+          {FORMATOS.map((f) => (
+            <option key={f} value={f}>
+              {ROTULO_DO_FORMATO[f]}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-muted-foreground">New invoices start with this one. Each invoice can switch.</span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="inv-logo">Invoice logo</Label>
+        <Input
+          id="inv-logo"
+          type="file"
+          accept="image/png,image/jpeg"
+          disabled={enviandoLogo}
+          onChange={(e) => {
+            const arquivo = e.target.files?.[0];
+            if (arquivo) void enviarLogo(arquivo);
+            e.target.value = "";
+          }}
+        />
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          {c.tem_logo ? "A logo is uploaded. Uploading another replaces it." : "PNG or JPG, up to 400 KB. Printed on every invoice."}
+          {c.tem_logo ? (
+            <Button type="button" variant="ghost" size="sm" onClick={() => void removerLogo()}>
+              Remove
+            </Button>
+          ) : null}
         </span>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="inv-nome">Your name or business name</Label>
         <Input id="inv-nome" {...campo("vendedor_nome")} maxLength={200} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="inv-pan">PAN</Label>
+        <Input id="inv-pan" {...campo("vendedor_pan")} maxLength={10} placeholder="ABCDE1234F" />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="inv-endereco">Address</Label>

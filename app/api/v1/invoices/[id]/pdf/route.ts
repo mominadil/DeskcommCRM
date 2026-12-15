@@ -10,6 +10,7 @@ import { pdfDaFatura } from "@/lib/invoices/pdf";
 import {
   configuracaoDasFaturas,
   faturaDaOrganizacao,
+  logoDasFaturas,
   pagamentosDaFatura,
   somaDosPagamentos,
   vendedorDaConfiguracao,
@@ -36,14 +37,15 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const fatura = await faturaDaOrganizacao(id, authz.org.orgId);
   if (!fatura) return fail("not_found", "Not found.", 404, { requestId });
 
-  const [pagamentos, vendedor] = await Promise.all([
+  const [pagamentos, vendedor, logo] = await Promise.all([
     pagamentosDaFatura(fatura.id, authz.org.orgId),
     fatura.vendedor ? Promise.resolve(fatura.vendedor) : configuracaoDasFaturas(authz.org.orgId).then(vendedorDaConfiguracao),
+    logoDasFaturas(authz.org.orgId),
   ]);
 
   let corpo: Uint8Array;
   try {
-    corpo = await pdfDaFatura({ ...fatura, pago_paise: somaDosPagamentos(pagamentos), vendedor });
+    corpo = await pdfDaFatura({ ...fatura, pago_paise: somaDosPagamentos(pagamentos), vendedor, logo });
   } catch {
     return fail("internal_error", "Could not create the PDF.", 500, { requestId });
   }

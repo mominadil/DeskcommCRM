@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { seInvoicesFechadas } from "@/lib/invoices/acesso";
+import { FORMATOS, PAN } from "@/lib/invoices/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,15 @@ const texto = (max: number) =>
 
 const configuracaoSchema = z.strictObject({
   prefixo: z.string().trim().regex(/^[A-Za-z0-9/_-]{0,12}$/, "Letters, digits, - / _ only, up to 12."),
+  formato_padrao: z.enum(FORMATOS),
   vendedor_nome: texto(200),
+  vendedor_pan: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .nullish()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || PAN.test(v), "That doesn't look like a PAN (10 characters, like ABCDE1234F)."),
   vendedor_endereco: texto(1000),
   vendedor_email: texto(200),
   vendedor_telefone: texto(60),

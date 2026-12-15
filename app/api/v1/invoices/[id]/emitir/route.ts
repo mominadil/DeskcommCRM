@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { seInvoicesFechadas } from "@/lib/invoices/acesso";
-import { anoDaData, numeroDaFatura } from "@/lib/invoices/regras";
+import { SERIE_CONTINUA, anoDaData, numeroDaFatura } from "@/lib/invoices/regras";
 import { configuracaoDasFaturas, faturaDaOrganizacao, vendedorDaConfiguracao } from "@/lib/invoices/servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -18,7 +18,8 @@ interface RouteCtx {
 }
 
 /**
- * Issues a draft: gives it the next number of its issue-date year and freezes
+ * Issues a draft: gives it the next number of the organization's single series
+ * (AM009, AM010...: it does not restart each year) and freezes
  * the seller and payment details onto it, so later settings edits never change
  * an invoice that was already sent.
  */
@@ -42,12 +43,12 @@ export async function POST(_req: NextRequest, ctx: RouteCtx): Promise<Response> 
   const admin = createAdminClient();
   const { data: numero, error: erroDoNumero } = await admin.rpc("fn_invoices_aloca_numero", {
     p_org: authz.org.orgId,
-    p_ano: ano,
+    p_ano: SERIE_CONTINUA,
   });
   if (erroDoNumero || typeof numero !== "number") {
     return fail("internal_error", "Could not allocate an invoice number.", 500, { requestId });
   }
-  const numeroTexto = numeroDaFatura(config.prefixo, ano, numero);
+  const numeroTexto = numeroDaFatura(config.prefixo, numero);
 
   // Compare-and-set on `status = 'draft'`: two clicks issue once. The losing
   // click's number is skipped, never reused, like a voided invoice's.
