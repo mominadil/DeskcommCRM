@@ -238,6 +238,10 @@ const MODULOS: RecursoOpcional[] = MODULOS_OPCIONAIS.filter(moduloTemLinha).map(
   // Módulo por chave liga em /admin/sistema; módulo de tabela (ADR-0002) se instala em /admin/modulos.
   href: porFlag(modulo) ? "/admin/sistema" : "/admin/modulos",
   modulo,
+  // Invoices (Sales CRM fork): the capability is the installation's allow-list, so
+  // it belongs on this installation row, never on an organization row that every
+  // organization would see (`MODULOS_SO_DA_INSTALACAO` keeps this one off theirs).
+  ...(modulo === "invoices" ? { capacidade: "invoices" as const } : {}),
   ler: (f: FontesDeEstado): EstadoDoRecurso =>
     f.modulos === null ? "nao_lido" : f.modulos.includes(modulo) ? "ligado" : "desligado",
 }));

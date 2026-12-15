@@ -17,29 +17,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail } from "@/lib/api/wrappers";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { moduloLigado } from "@/lib/instalacao/modulos";
-import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { orgNaLista, orgsDaLista } from "./regras";
+import { orgsComInvoices } from "./lista";
+import { orgNaLista } from "./regras";
 
-export const CHAVE_DA_LISTA = "INVOICES_ORG_IDS";
-
-/** The organizations allowed to use invoices. Never throws: any failure is an empty list. */
-export async function orgsComInvoices(db: SupabaseClient): Promise<string[]> {
-  try {
-    const { data, error } = await db.from("platform_config").select("valor").eq("chave", CHAVE_DA_LISTA).maybeSingle();
-    if (error) {
-      logger.warn("invoices: allow-list read refused, treating as empty", { detalhe: error.message });
-      return [];
-    }
-    return orgsDaLista((data as { valor?: string | null } | null)?.valor);
-  } catch (erro) {
-    logger.warn("invoices: allow-list read failed, treating as empty", {
-      detalhe: erro instanceof Error ? erro.message : String(erro),
-    });
-    return [];
-  }
-}
+export { CHAVE_DA_LISTA, orgsComInvoices } from "./lista";
 
 export async function invoicesLiberadas(orgId: string, db: SupabaseClient = createAdminClient()): Promise<boolean> {
   const [instalado, lista] = await Promise.all([moduloLigado(db, "invoices"), orgsComInvoices(db)]);

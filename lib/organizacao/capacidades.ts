@@ -14,6 +14,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { modulosLigados, type ModuloOpcional } from "@/lib/instalacao/modulos";
+import { orgsComInvoices } from "@/lib/invoices/lista";
+import { orgNaLista } from "@/lib/invoices/regras";
 import { logger } from "@/lib/logger";
 import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
 
@@ -117,10 +119,11 @@ export async function capacidadesDaOrganizacao(
   organizationId: string,
 ): Promise<CapacidadeDaOrganizacao[]> {
   try {
-    const [{ data, error }, modulos, telefonia] = await Promise.all([
+    const [{ data, error }, modulos, telefonia, orgsDeInvoices] = await Promise.all([
       db.from("organizations").select("settings").eq("id", organizationId).maybeSingle(),
       modulosLigados(db),
       telefoniaEmUso(db, organizationId),
+      orgsComInvoices(db),
     ]);
     if (error) {
       logger.warn("capacidades da organização: leitura recusada — tratando todas como desligadas", {
@@ -129,7 +132,12 @@ export async function capacidadesDaOrganizacao(
       });
       return [];
     }
-    return capacidadesLigadas((data as { settings?: unknown } | null)?.settings, modulos, telefonia);
+    return capacidadesLigadas(
+      (data as { settings?: unknown } | null)?.settings,
+      modulos,
+      telefonia,
+      orgNaLista(organizationId, orgsDeInvoices),
+    );
   } catch (erro) {
     logger.warn("capacidades da organização: leitura falhou — tratando todas como desligadas", {
       organization_id: organizationId,
