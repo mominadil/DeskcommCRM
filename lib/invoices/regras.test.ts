@@ -5,6 +5,7 @@ import {
   formatarData,
   formatarRupias,
   GSTIN,
+  gstinDoCliente,
   hojeNaIndia,
   numeroDaFatura,
   orgNaLista,
@@ -67,6 +68,14 @@ describe("numbering", () => {
     expect(numeroDaFatura("AM", 9)).toBe("AM009");
     expect(numeroDaFatura("AM", 1234)).toBe("AM1234");
     expect(numeroDaFatura("INV-", 12)).toBe("INV-012");
+  });
+
+  it("leaves an absent GSTIN absent, so a partial edit doesn't wipe it", () => {
+    expect(gstinDoCliente.parse(undefined)).toBeUndefined();
+    expect(gstinDoCliente.parse("")).toBeNull();
+    expect(gstinDoCliente.parse(null)).toBeNull();
+    expect(gstinDoCliente.parse(" 24abcde1234f1z5 ")).toBe("24ABCDE1234F1Z5");
+    expect(gstinDoCliente.safeParse("24ABC").success).toBe(false);
   });
 
   it("reads PAN and the client's GSTIN in their official shapes", () => {

@@ -74,6 +74,18 @@ export const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 /** Indian GSTIN, e.g. 24ABCDE1234F1Z5. Only the CLIENT's: there is no seller GST here. */
 export const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
+/**
+ * The client's GSTIN in a request body. Absent stays absent, so a PATCH that
+ * doesn't send it leaves the stored value alone; empty or null clears it.
+ */
+export const gstinDoCliente = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .nullish()
+  .transform((v) => (v === undefined ? undefined : v || null))
+  .refine((v) => v == null || GSTIN.test(v), "That doesn't look like a GSTIN (15 characters, like 24ABCDE1234F1Z5).");
+
 const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 });
 
 /** 12345678 paise → "₹1,23,456.78" (Indian digit grouping). */

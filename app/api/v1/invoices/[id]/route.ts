@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { seInvoicesFechadas } from "@/lib/invoices/acesso";
-import { FORMATOS, GSTIN, itensSchema, totalDaFatura } from "@/lib/invoices/regras";
+import { FORMATOS, gstinDoCliente, itensSchema, totalDaFatura } from "@/lib/invoices/regras";
 import { faturaDaOrganizacao, pagamentosDaFatura, somaDosPagamentos } from "@/lib/invoices/servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -19,19 +19,12 @@ interface RouteCtx {
 }
 
 const DATA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const GSTIN_DO_CLIENTE = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .nullish()
-  .transform((v) => (v ? v : null))
-  .refine((v) => v === null || GSTIN.test(v), "That doesn't look like a GSTIN (15 characters, like 24ABCDE1234F1Z5).");
 
 const salvarSchema = z.strictObject({
   cliente_nome: z.string().trim().min(1).max(200).optional(),
   cliente_endereco: z.string().trim().max(1000).nullish(),
   cliente_attn: z.string().trim().max(200).nullish(),
-  cliente_gstin: GSTIN_DO_CLIENTE,
+  cliente_gstin: gstinDoCliente,
   formato: z.enum(FORMATOS).optional(),
   data_emissao: DATA.optional(),
   vencimento: DATA.nullish(),
