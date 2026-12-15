@@ -65,6 +65,14 @@ export const CATALOGO_DE_MODULOS: readonly ModuloCatalogo[] = [
       "Questionários de levantamento de requisitos: modelos montados pela equipe e um link sem " +
       "login para o cliente responder e enviar arquivos.",
   },
+  {
+    // Sales CRM fork (migration 8002). Installed is not enough: each organization
+    // must also be on the installation's `INVOICES_ORG_IDS` allow-list.
+    slug: "invoices",
+    nome: "Faturas de clientes",
+    descricao:
+      "Faturas para clientes, com numeração anual, pagamentos e PDF. Só as organizações liberadas pela instalação veem o módulo.",
+  },
 ];
 
 export function moduloDoCatalogo(slug: string): ModuloCatalogo | undefined {

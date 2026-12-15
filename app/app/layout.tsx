@@ -24,6 +24,8 @@ import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
+import { orgsComInvoices } from "@/lib/invoices/acesso";
+import { orgNaLista } from "@/lib/invoices/regras";
 import { capacidadesLigadas } from "@/lib/organizacao/capacidades";
 import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
 import { ehOperante } from "@/lib/organizacao/operante";
@@ -139,7 +141,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
      *    aplica. Vigiado por
      *    `tests/unit/faixa-respeita-os-canais-do-atendente.test.tsx`.
      */
-    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia] = await Promise.all([
+    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, orgsDeInvoices] = await Promise.all([
       admin
         .from("organizations")
         .select("onboarded_at, status, settings, timezone")
@@ -159,6 +161,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // leia — o que se mede é o tronco SIP que esta empresa salvou. Entra no
       // mesmo `Promise.all`, então custa a consulta mais lenta, não uma espera.
       telefoniaEmUso(admin, activeOrg.orgId),
+      // Sales CRM fork: the installation's invoices allow-list. Never throws.
+      orgsComInvoices(admin),
     ]);
 
     const orgRow = orgRes.data;
@@ -190,7 +194,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       cliente_pela_venda: clientePelaVendaLigado(orgRow?.settings),
       modulos_ligados: modulos,
       // Mesma linha de `settings` já lida acima — nenhuma consulta a mais.
-      capacidades_ligadas: capacidadesLigadas(orgRow?.settings, modulos, telefonia),
+      capacidades_ligadas: capacidadesLigadas(
+        orgRow?.settings,
+        modulos,
+        telefonia,
+        orgNaLista(activeOrg.orgId, orgsDeInvoices),
+      ),
     };
 
     // A faixa do teste grátis (spec da cobrança §9): uma consulta a mais SÓ com

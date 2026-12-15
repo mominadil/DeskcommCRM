@@ -40,6 +40,9 @@ export const CAPACIDADES_DA_ORGANIZACAO = [
   "cadencias",
   "apresentacao_do_catalogo",
   "capacidade_do_produto",
+  // Sales CRM fork (migration 8002): the installation decides which organizations
+  // use invoices (`lib/invoices/acesso.ts`), so the signal comes in as a parameter.
+  "invoices",
 ] as const;
 export type CapacidadeDaOrganizacao = (typeof CAPACIDADES_DA_ORGANIZACAO)[number];
 
@@ -60,6 +63,7 @@ const MODULO_DA_CAPACIDADE: Record<CapacidadeDaOrganizacao, ModuloOpcional | nul
   cadencias: "cadencias",
   apresentacao_do_catalogo: null,
   capacidade_do_produto: null,
+  invoices: "invoices",
 };
 
 function objeto(v: unknown): Record<string, unknown> | null {
@@ -81,6 +85,7 @@ export function capacidadesLigadas(
   settings: unknown,
   modulos: readonly ModuloOpcional[],
   telefoniaEmUsoDaOrganizacao = false,
+  invoicesLiberadasParaOrganizacao = false,
 ): CapacidadeDaOrganizacao[] {
   const daEmpresa: CapacidadeDaOrganizacao[] = [];
   const propostas = objeto(objeto(settings)?.proposals);
@@ -100,6 +105,9 @@ export function capacidadesLigadas(
   }
   if (objeto(objeto(settings)?.catalogo)?.apresentacao === true) daEmpresa.push("apresentacao_do_catalogo");
   if (objeto(objeto(settings)?.catalogo)?.capacidade === true) daEmpresa.push("capacidade_do_produto");
+  // Never from `settings`: an organization admin can write there, and the
+  // allow-list is the installation's decision. Needs the module installed too.
+  if (invoicesLiberadasParaOrganizacao && modulos.includes("invoices")) daEmpresa.push("invoices");
   return daEmpresa;
 }
 

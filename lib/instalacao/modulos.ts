@@ -71,6 +71,10 @@ export const MODULOS_OPCIONAIS = [
   // Sales CRM fork (migration 8001): client requirement questionnaires. Table module:
   // `brief_templates` and `briefs` exist only where `fn_briefs_provisionar` ran.
   "briefs",
+  // Sales CRM fork (migration 8002): client invoices. Table module, and on top of
+  // the install each organization must be on the `INVOICES_ORG_IDS` allow-list
+  // (`lib/invoices/acesso.ts`): installed is not enough to see it.
+  "invoices",
   "cobranca",
   "login_codex",
   "setores",
@@ -90,7 +94,7 @@ export type ModuloOpcional = (typeof MODULOS_OPCIONAIS)[number];
 
 /** Os módulos de tabela do ADR-0002 dentro de `MODULOS_OPCIONAIS` — resolvidos por
  * `modulos_instalados.estado = 'ativo'`, nunca por `platform_config`. */
-const MODULOS_DE_TABELA = ["honorarios", "financeiro", "lista_de_espera", "cadencias", "ouvidoria", "briefs"] as const satisfies readonly ModuloOpcional[];
+const MODULOS_DE_TABELA = ["honorarios", "financeiro", "lista_de_espera", "cadencias", "ouvidoria", "briefs", "invoices"] as const satisfies readonly ModuloOpcional[];
 
 /**
  * Só os módulos por FLAG — os que a tela `/admin/sistema` liga e desliga via
@@ -355,7 +359,9 @@ export const MODULOS_AINDA_NAO_LIGAVEIS: readonly ModuloOpcional[] = ["campanha_
  * Desligado por quem administra o servidor" diria à empresa que ela pode pedir
  * para ser cobrada (spec da cobrança §9).
  */
-export const MODULOS_SO_DA_INSTALACAO: readonly ModuloOpcional[] = ["cobranca"];
+// `invoices` (Sales CRM fork): which organizations use it is the installation's
+// allow-list, not a switch the organization asks for, so it never shows there.
+export const MODULOS_SO_DA_INSTALACAO: readonly ModuloOpcional[] = ["cobranca", "invoices"];
 
 /**
  * Grava a escolha de quem administra a instalação. `semeado_do_env = false`

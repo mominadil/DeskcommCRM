@@ -198,6 +198,9 @@ describe("hubSections", () => {
       "/app/comandas",
       // Sales CRM fork (migration 8001): Briefs, only with the module installed.
       "/app/briefs",
+      // Sales CRM fork (migration 8002): invoices, only with the module installed
+      // AND the organization on the installation's allow-list (capability).
+      "/app/invoices",
       "/app/cadencias",
       "/app/products",
       "/app/imports",
@@ -212,6 +215,20 @@ describe("hubSections", () => {
       hubSections("crm", true, null, undefined, modulos).flatMap((s) => s.items.map((i) => i.href));
     expect(hrefs([]).filter((h) => B2B.includes(h))).toEqual([]);
     expect(hrefs(["crm_b2b"]).filter((h) => B2B.includes(h))).toEqual(B2B);
+  });
+
+  it("invoices only have a door with the module installed and the organization allowed", () => {
+    const hrefs = (modulos: readonly ModuloOpcional[], capacidades: readonly CapacidadeDaOrganizacao[]) =>
+      hubSections("crm", false, "admin", undefined, modulos, capacidades).flatMap((s) => s.items.map((i) => i.href));
+    expect(dest("/app/invoices").modulo).toBe("invoices");
+    expect(dest("/app/invoices").capacidade).toBe("invoices");
+    expect(hrefs(["invoices"], [])).not.toContain("/app/invoices");
+    expect(hrefs([], ["invoices"])).not.toContain("/app/invoices");
+    expect(hrefs(["invoices"], ["invoices"])).toContain("/app/invoices");
+    // Admins only: a manager of an allowed organization has no door either.
+    expect(
+      hubSections("crm", false, "manager", undefined, ["invoices"], ["invoices"]).flatMap((s) => s.items.map((i) => i.href)),
+    ).not.toContain("/app/invoices");
   });
 
   it("a lista de espera só tem porta com o módulo lista_de_espera instalado (doc 208)", () => {

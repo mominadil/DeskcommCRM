@@ -549,6 +549,20 @@ export const NAV_CATALOG = [
     modulo: "briefs",
   },
   {
+    // Sales CRM fork (migration 8002): client invoices. `capacidade` is set only for
+    // organizations on the installation's allow-list (`lib/invoices/acesso.ts`), and
+    // the pages and routes check the same rule, so hiding the door is not the gate.
+    href: "/app/invoices",
+    label: "Faturas",
+    description: "Faturas para clientes: numeração por ano, pagamentos e PDF.",
+    icon: "Receipt",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "admin",
+    modulo: "invoices",
+    capacidade: "invoices",
+  },
+  {
     // O catálogo financeiro: contas, formas de pagamento e plano de contas.
     //
     // Fica em "Sua empresa" pelo mesmo motivo dos tipos de agendamento — é onde

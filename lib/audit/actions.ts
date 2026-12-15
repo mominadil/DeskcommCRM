@@ -1613,6 +1613,16 @@ export const AUDIT_ACTIONS = [
   "brief.deleted",
   "brief.link_renewed",
   "brief.completed_by_client",
+  // Invoices (Sales CRM fork, migration 8002). Metadata carries ids, numbers and
+  // field names, never the bill-to address or the bank details.
+  "invoice_settings.saved",
+  "invoice.created",
+  "invoice.updated",
+  "invoice.issued",
+  "invoice.voided",
+  "invoice.deleted",
+  "invoice.payment_added",
+  "invoice.payment_deleted",
   // A download of the client's answers (PDF or Excel). Metadata: the format only.
   "brief.exported",
 ] as const;

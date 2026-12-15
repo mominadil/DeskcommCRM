@@ -138,6 +138,10 @@ const TEXTO_DO_MODULO: Record<ModuloOpcional, { nome: string; oQueFaz: string }>
     nome: "Briefings de clientes",
     oQueFaz: "Questionários de requisitos por projeto, respondidos pelo cliente num link sem login.",
   },
+  invoices: {
+    nome: "Faturas de clientes",
+    oQueFaz: "Faturas com numeração por ano, pagamentos recebidos e PDF, só para as organizações liberadas.",
+  },
   lista_de_espera: {
     nome: "Lista de espera da agenda",
     oQueFaz: "Quando um horário abre, a vaga é oferecida a uma pessoa por vez, entre quem aceitou ser avisado.",
